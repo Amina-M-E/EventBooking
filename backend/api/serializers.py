@@ -11,7 +11,9 @@ class UserSerializer(serializers.ModelSerializer):
     def create(self,validated_data):
         user = User.objects.create_user(**validated_data)
         return user
-
     def validate_password(self, value):
-        validate_password(value)
-        return value
+            # Runs all validators in settings.AUTH_PASSWORD_VALIDATORS
+            # (including similarity to username, min length, common passwords, numeric-only)
+            user = User(username=self.initial_data.get("username", ""))
+            validate_password(value, user=user)
+            return value
