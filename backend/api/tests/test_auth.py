@@ -71,3 +71,15 @@ def test_valid_massing_password_is_rejected():
         )
      assert response.status_code==400
 
+@pytest.mark.django_db
+def test_valid_weak_password_is_rejected():
+     client=APIClient()
+     response=client.post(
+     '/api/auth/register/',
+            {
+                'username':"Testuser",
+                'password':"Testuser123"
+            },
+            format='json'
+        )
+     assert response.status_code==400
