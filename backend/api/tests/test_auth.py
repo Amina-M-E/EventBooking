@@ -17,4 +17,19 @@ def test_valid_registration_creates_user():
     assert response.status_code==201
     assert User.objects.filter(username='testuser').exists()
 
+
+@pytest.mark.django_db
+def test_valid_duplicate_username_is_rejected():
+    client=APIClient()
+    payload={
+            'username':'testuser',
+            'password':'PasswordStrong324'
+        }
+        
+    first_response=client.post('/api/auth/register/', payload, format='json')
+    assert first_response.status_code == 201
+    second_response=client.post('/api/auth/register', payload, format='json')
+    assert second_response.status_code==400 
+
+
         
