@@ -116,5 +116,23 @@ def test_password_is_not_exposed():
     assert response.status_code == 201
     assert 'password' not in response.data
 
-        
+@pytest.mark.django_db
+def test_newuser_is_not_admin():
+    client = APIClient()
+    response=client.post(
+        '/api/auth/register/',
+        {
+            'username': 'testuser',
+            'password': 'StrongPassword123!'
+        },
+        format='json'
+    )
+
+    assert response.status_code == 201
+    
+    user = User.objects.get(username='testuser')
+    assert user.is_staff is False
+    assert user.is_superuser is False
+
+       
     
