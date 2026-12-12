@@ -83,3 +83,23 @@ def test_valid_weak_password_is_rejected():
             format='json'
         )
      assert response.status_code==400
+
+@pytest.mark.django_db
+def test_password_is_hashed():
+    client = APIClient()
+    raw_password = 'StrongPassword123!'
+    client.post(
+        '/api/auth/register/',
+        {
+            'username': 'testuser',
+            'password': raw_password
+        },
+        format='json'
+    )
+
+    user = User.objects.get(username='testuser')
+    assert user.password != raw_password
+    assert user.check_password(raw_password)
+
+        
+    
