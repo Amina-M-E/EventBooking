@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 def test_valid_registration_creates_user():
     client = APIClient()
     response=client.post(
-        'api/auth/register',
+        '/api/auth/register/',
         {
             "username":'testuser',
             "password":'StrongPassword123!'
@@ -15,6 +15,6 @@ def test_valid_registration_creates_user():
 
     )
     assert response.status_code==201
-    assert User.ojects.filter(username='testuser').exists()
-    
+    assert User.objects.filter(username='testuser').exists()
+
         
