@@ -1,7 +1,26 @@
+# Python virtual environments
 venv/
+.venv/
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Django database
 db.sqlite3
+
+# Environment variables
+.env
+.env.*
+
+# React dependencies and builds
 node_modules/
 dist/
-.env
+
+# IDE
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
