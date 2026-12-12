@@ -101,5 +101,20 @@ def test_password_is_hashed():
     assert user.password != raw_password
     assert user.check_password(raw_password)
 
+@pytest.mark.django_db
+def test_password_is_not_exposed():
+    client = APIClient()
+    response = client.post(
+        '/api/auth/register/',
+        {
+            'username': 'testuser',
+            'password': 'StrongPassword123!'
+        },
+        format='json'
+    )
+
+    assert response.status_code == 201
+    assert 'password' not in response.data
+
         
     
