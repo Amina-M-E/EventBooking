@@ -28,7 +28,7 @@ def test_valid_duplicate_username_is_rejected():
         
     first_response=client.post('/api/auth/register/', payload, format='json')
     assert first_response.status_code == 201
-    second_response=client.post('/api/auth/register', payload, format='json')
+    second_response=client.post('/api/auth/register/', payload, format='json')
     assert second_response.status_code==400 
 
 
