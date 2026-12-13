@@ -2,9 +2,8 @@ import pytest
 from django.contrib.auth.models import User
 from rest_framework.test import APIClient
 from api.models import Event
-from datetime import timedelta
 from django.utils import timezone
-
+from datetime import datetime
 
 @pytest.mark.django_db
 def test_admin_can_create_event():
@@ -148,3 +147,21 @@ def test_users_can_view_events():
     assert response.status_code == 200
     assert len(response.data) == 1
     assert response.data[0]["name"] == "New Year Festival"
+
+@pytest.mark.django_db
+def test_past_events_are_not_displayed():
+    Event.objects.create(
+        event_code="EVT002",
+        name="Old Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2025, 1, 15, 18, 0)),
+        ticket_price="500.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/")
+
+    assert response.status_code == 200
+    assert len(response.data) == 0
