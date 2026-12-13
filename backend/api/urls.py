@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from .views import EventListCreateView, EventSearchView, EventDetailView
 from .views import BookingCreateView
 from .views import CancelBookingView
+from .views import AddEventSeatsView
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def protected_test_view(request):
@@ -32,5 +34,10 @@ path(
     "bookings/<int:pk>/cancel/",
     CancelBookingView.as_view(),
     name="cancel-booking"
+),
+path(
+    "events/<int:pk>/add-seats/",
+    AddEventSeatsView.as_view(),
+    name="add-event-seats"
 ),
 ]

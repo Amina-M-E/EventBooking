@@ -182,3 +182,37 @@ class CancelBookingView(generics.GenericAPIView):
             {"message": "Booking cancelled successfully."},
             status=status.HTTP_200_OK
         )
+
+class AddEventSeatsView(generics.GenericAPIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, *args, **kwargs):
+        seats = request.data.get("seats")
+
+        # Validate the number of seats
+        if isinstance(seats, bool) or not isinstance(seats, int):
+            raise ValidationError({
+                "seats": "Enter a valid whole number."
+            })
+
+        if seats <= 0:
+            raise ValidationError({
+                "seats": "Seats must be greater than zero."
+            })
+
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=self.kwargs["pk"]
+            )
+
+            event.available_seats += seats
+            event.save(update_fields=["available_seats"])
+
+        return Response(
+            {
+                "message": "Seats added successfully.",
+                "available_seats": event.available_seats
+            },
+            status=status.HTTP_200_OK
+        )

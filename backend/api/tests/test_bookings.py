@@ -796,3 +796,219 @@ def test_normal_user_cannot_add_event_seats():
 
     event.refresh_from_db()
     assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_user_cannot_cancel_booking_twice():
+    user = User.objects.create_user(
+        username="double_cancel_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT601",
+        name="Python Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=48,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    booking = Booking.objects.create(
+        user=user,
+        event=event,
+        tickets=2,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1000.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    # First cancellation
+    first_response = client.post(
+        f"/api/bookings/{booking.id}/cancel/"
+    )
+
+    assert first_response.status_code == 200
+
+    # Second cancellation
+    second_response = client.post(
+        f"/api/bookings/{booking.id}/cancel/"
+    )
+
+    assert second_response.status_code == 400
+
+    booking.refresh_from_db()
+    event.refresh_from_db()
+
+    assert booking.status == "cancelled"
+
+    # Seats must be restored only once
+    assert event.available_seats == 50
+
+
+@pytest.mark.django_db
+def test_admin_cannot_add_zero_seats():
+    admin = User.objects.create_superuser(
+        username="admin_zero",
+        email="zero@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT602",
+        name="Tech Event",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": 0},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_admin_cannot_add_negative_seats():
+    admin = User.objects.create_superuser(
+        username="admin_negative",
+        email="negative@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT603",
+        name="Tech Event",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": -5},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_admin_cannot_add_seats_without_value():
+    admin = User.objects.create_superuser(
+        username="admin_missing",
+        email="missing@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT604",
+        name="Tech Event",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_admin_cannot_add_decimal_seats():
+    admin = User.objects.create_superuser(
+        username="admin_decimal",
+        email="decimal@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT605",
+        name="Tech Event",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": 2.5},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+@pytest.mark.django_db
+def test_admin_cannot_add_non_numeric_seats():
+    admin = User.objects.create_superuser(
+        username="admin_text",
+        email="text@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT606",
+        name="Tech Event",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": "ten"},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
