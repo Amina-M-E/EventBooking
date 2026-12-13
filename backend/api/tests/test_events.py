@@ -411,7 +411,7 @@ def test_search_events_by_combining_fields():
     
 @pytest.mark.django_db
 def test_admin_can_update_events():
-    Event.objects.create(
+    event=Event.objects.create(
         event_code="EVT101",
         name="Rock Music Festival",
         venue="Kochi",
@@ -429,14 +429,20 @@ def test_admin_can_update_events():
     client=APIClient()
     client.force_authenticate(user=admin)
     response=client.put(
-                event_code="EVT101",
-                name="Rock Music Festival",
-                venue="Kochi",
-                category="Music",
-                available_seats=20,
-                date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
-                ticket_price="2500.00"
+        '/api/events/update/',
+            {'event_code':"EVT101",
+                    'name':"Rock Music Festival",
+                    'venue':"Kochi",
+                    'category':"Music",
+                    'available_seats':20,
+                    'date':timezone.make_aware(datetime(2027, 1, 15, 18, 0)).isoformat(),
+                    'ticket_price':"2500.00"}
+                    ,format='json'
+                
     )
     assert response.status_code==200
-    
+    event.refresh_from_db()
+    assert event.available_seats == 20
+    assert str(event.ticket_price) == "2500.00"
+
 

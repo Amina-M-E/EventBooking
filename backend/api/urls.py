@@ -15,5 +15,6 @@ urlpatterns = [
       path("test/protected/", protected_test_view),
       path('events/', EventListCreateView.as_view(), name='event-create'),
       path("events/search/", EventSearchView.as_view(), name="event-search"),
+      path("events/<int:id>", name='event-update')
 
 ]
