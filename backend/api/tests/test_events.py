@@ -505,4 +505,29 @@ def test_admin_can_delete_event():
     assert response.status_code == 204
     assert not Event.objects.filter(id=event.id).exists()
 
-    
+@pytest.mark.django_db
+def test_user_cannot_delete_event():
+    event=Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+    user=User.objects.create_user(
+        username='normaluser',
+        password='StrongPassword123!',
+        is_staff=False
+    )
+
+    client=APIClient()
+    client.force_authenticate(user=user)
+    response=client.delete(
+        f'/api/events/{event.id}/',
+            
+                
+    )
+    assert response.status_code==403
+  
