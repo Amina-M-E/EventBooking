@@ -429,7 +429,7 @@ def test_admin_can_update_events():
     client=APIClient()
     client.force_authenticate(user=admin)
     response=client.put(
-        '/api/events/update/',
+        f'/api/events/{event.id}/',
             {'event_code':"EVT101",
                     'name':"Rock Music Festival",
                     'venue':"Kochi",
@@ -444,5 +444,38 @@ def test_admin_can_update_events():
     event.refresh_from_db()
     assert event.available_seats == 20
     assert str(event.ticket_price) == "2500.00"
+
+@pytest.mark.django_db
+def test_user_cannot_update_events():
+    event=Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+    user=User.objects.create_user(
+        username='admin',
+        password='StrongPassword123!',
+        is_staff=False
+    )
+
+    client=APIClient()
+    client.force_authenticate(user=user)
+    response=client.put(
+        f'/api/events/{event.id}/',
+            {'event_code':"EVT101",
+                    'name':"Rock Music Festival",
+                    'venue':"Kochi",
+                    'category':"Music",
+                    'available_seats':20,
+                    'date':timezone.make_aware(datetime(2027, 1, 15, 18, 0)).isoformat(),
+                    'ticket_price':"2500.00"}
+                    ,format='json'
+                
+    )
+    assert response.status_code==403
 
 

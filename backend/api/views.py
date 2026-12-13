@@ -78,3 +78,9 @@ class EventSearchView(generics.ListAPIView):
             queryset = queryset.filter(ticket_price__lte=max_price)
 
         return queryset
+
+class EventDetailView(generics.RetrieveUpdateAPIView):
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
+    permission_classes = [IsAdminUser]
+
