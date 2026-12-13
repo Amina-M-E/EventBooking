@@ -408,5 +408,35 @@ def test_search_events_by_combining_fields():
     assert response.data[0]["name"] == "Rock Music Festival"
 
 
+    
+@pytest.mark.django_db
+def test_admin_can_update_events():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+    admin=User.objects.create_user(
+        username='admin',
+        password='StrongPassword123!',
+        is_staff=True
+    )
 
+    client=APIClient()
+    client.force_authenticate(user=admin)
+    response=client.put(
+                event_code="EVT101",
+                name="Rock Music Festival",
+                venue="Kochi",
+                category="Music",
+                available_seats=20,
+                date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+                ticket_price="2500.00"
+    )
+    assert response.status_code==200
+    
 
