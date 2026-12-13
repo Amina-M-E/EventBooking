@@ -5,6 +5,7 @@ from api.models import Event
 from datetime import timedelta
 from django.utils import timezone
 
+
 @pytest.mark.django_db
 def test_admin_can_create_event():
     admin = User.objects.create_user(
