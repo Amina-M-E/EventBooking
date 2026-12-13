@@ -190,7 +190,7 @@ def test_search_events_by_name():
     )
 
     client = APIClient()
-    response = client.get("/api/events/search/?name=Rock")
+    response = client.get("/api/events/?search=Rock")
 
     assert response.status_code == 200
     assert len(response.data) == 1
