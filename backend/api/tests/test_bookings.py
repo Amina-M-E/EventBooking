@@ -529,3 +529,78 @@ def test_unauthenticated_booking_rejects():
     event.refresh_from_db()
     assert event.available_seats == 50
     assert Booking.objects.filter(event=event).count() == 0
+
+
+
+@pytest.mark.django_db
+def test_user_can_view_own_bookings():
+    user = User.objects.create_user(
+        username="booking_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT301",
+        name="Python Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    booking = Booking.objects.create(
+        user=user,
+        event=event,
+        tickets=2,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1000.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/bookings/me/")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["id"] == booking.id
+
+
+@pytest.mark.django_db
+def test_user_cannot_view_other_users_bookings():
+    user1 = User.objects.create_user(
+        username="user_one",
+        password="StrongPassword123!"
+    )
+
+    user2 = User.objects.create_user(
+        username="user_two",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT302",
+        name="Django Workshop",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    Booking.objects.create(
+        user=user2,
+        event=event,
+        tickets=3,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user1)
+
+    response = client.get("/api/bookings/me/")
+
+    assert response.status_code == 200
+    assert len(response.data) == 0
