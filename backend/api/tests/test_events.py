@@ -457,7 +457,7 @@ def test_user_cannot_update_events():
         ticket_price="1500.00"
     )
     user=User.objects.create_user(
-        username='admin',
+        username='normaluser',
         password='StrongPassword123!',
         is_staff=False
     )
@@ -479,3 +479,28 @@ def test_user_cannot_update_events():
     assert response.status_code==403
 
 
+@pytest.mark.django_db
+def test_admin_can_delete_event():
+    event = Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    admin = User.objects.create_user(
+        username="admin",
+        password="StrongPassword123!",
+        is_staff=True
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.delete(f'/api/events/{event.id}/')
+
+    assert response.status_code == 204
+    assert not Event.objects.filter(id=event.id).exists()
