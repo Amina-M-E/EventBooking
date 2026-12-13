@@ -504,3 +504,5 @@ def test_admin_can_delete_event():
 
     assert response.status_code == 204
     assert not Event.objects.filter(id=event.id).exists()
+
+    
