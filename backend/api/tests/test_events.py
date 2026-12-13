@@ -1,6 +1,9 @@
 import pytest
 from django.contrib.auth.models import User
 from rest_framework.test import APIClient
+from api.models import Event
+from datetime import timedelta
+from django.utils import timezone
 
 @pytest.mark.django_db
 def test_admin_can_create_event():
@@ -123,4 +126,24 @@ def test_existing_event_code_rejected():
     assert responses.status_code==400
 
 
-
+@pytest.mark.django_db
+def test_users_can_view_events():
+    Event.objects.create(
+                            event_code= "EVT001",
+                            name="New Year Festival",
+                            venue="Kochi",
+                            category= "Music",
+                            available_seats= 200,
+                            date= "2027-01-15T18:00:00+05:30",
+                            ticket_price= "1500.00"
+    )
+    client=APIClient()
+    user=User.objects.create_user(
+        username='user',
+        password='PasswordStrong123!'
+    )
+    client.force_authenticate(user=user)
+    response = client.get("/api/events/")
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["name"] == "New Year Festival"
