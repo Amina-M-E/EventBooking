@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from .views import MyBookingsView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -22,5 +22,9 @@ urlpatterns = [
         BookingCreateView.as_view(),
         name="book-event"
     ),
-     
+     path(
+    "bookings/me/",
+    MyBookingsView.as_view(),
+    name="my-bookings"
+),
 ]

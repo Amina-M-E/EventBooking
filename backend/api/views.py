@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 
-from .models import Event
+from .models import Event,Booking
 from .serializers import UserSerializer, EventSerializer, BookingSerializer
 
 from django.shortcuts import get_object_or_404
@@ -123,3 +123,12 @@ class BookingCreateView(generics.CreateAPIView):
                 total_price=event.ticket_price * tickets,
             )
 
+
+class MyBookingsView(generics.ListAPIView):
+    serializer_class = BookingSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Booking.objects.filter(
+            user=self.request.user
+        ).order_by("-booked_at")
