@@ -589,3 +589,52 @@ def test_unauthoriseduser_cannot_update_events():
                 
     )
     assert response.status_code==401
+
+@pytest.mark.django_db
+def test_duplicate_event_code_rejected_during_update():
+    event1 = Event.objects.create(
+        event_code="EVT101",
+        name="Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1000.00"
+    )
+
+    event2 = Event.objects.create(
+        event_code="EVT102",
+        name="Tech Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 2, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    admin = User.objects.create_user(
+        username="admin",
+        password="StrongPassword123!",
+        is_staff=True
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.put(
+        f'/api/events/{event2.id}/',
+        {
+            "event_code": "EVT101",
+            "name": "Updated Tech Conference",
+            "venue": "Kochi",
+            "category": "Technology",
+            "available_seats": 200,
+            "date": timezone.make_aware(
+                datetime(2027, 2, 15, 18, 0)
+            ).isoformat(),
+            "ticket_price": "1500.00"
+        },
+        format="json"
+    )
+
+    assert response.status_code == 400
