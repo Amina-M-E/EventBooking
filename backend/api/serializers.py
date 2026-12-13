@@ -38,4 +38,4 @@ class BookingSerializer(serializers.ModelSerializer):
                'event',
                'event_name'
           ]
-          read_only_fields=['unit_price_at_booking','total_price','booked_at', 'status']
+          read_only_fields=['id','unit_price_at_booking','total_price','booked_at', 'status','event']

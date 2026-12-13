@@ -3,10 +3,13 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 
 from .models import Event
-from .serializers import UserSerializer, EventSerializer
+from .serializers import UserSerializer, EventSerializer, BookingSerializer
+
+from django.shortcuts import get_object_or_404
+
 
 
 class CreateUserView(generics.CreateAPIView):
@@ -83,4 +86,40 @@ class EventDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
     permission_classes = [IsAdminUser]
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import generics
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
+
+class BookingCreateView(generics.CreateAPIView):
+    serializer_class = BookingSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=self.kwargs["pk"],
+            )
+            tickets = serializer.validated_data["tickets"]
+
+            if event.date < timezone.now():
+                raise ValidationError({"event": "Cannot book tickets for a past event."})
+
+
+            if tickets > event.available_seats:
+                raise ValidationError({"tickets": "Not enough available seats."})
+             
+
+            event.available_seats -= tickets
+            event.save(update_fields=["available_seats"])
+
+            serializer.save(
+                user=self.request.user,
+                event=event,
+                unit_price_at_booking=event.ticket_price,
+                total_price=event.ticket_price * tickets,
+            )
 

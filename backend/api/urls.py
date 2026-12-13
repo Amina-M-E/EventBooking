@@ -4,6 +4,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from .views import EventListCreateView, EventSearchView, EventDetailView
+from .views import BookingCreateView
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -16,5 +17,10 @@ urlpatterns = [
       path('events/', EventListCreateView.as_view(), name='event-create'),
       path("events/search/", EventSearchView.as_view(), name="event-search"),
       path("events/<int:pk>/",  EventDetailView.as_view(), name='event-update'),
-
+      path(
+        "events/<int:pk>/book/",
+        BookingCreateView.as_view(),
+        name="book-event"
+    ),
+     
 ]

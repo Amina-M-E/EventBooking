@@ -35,11 +35,12 @@ def test_user_can_book_tickets():
 
     # Act: book 2 tickets
     response = client.post(
+       
         f"/api/events/{event.id}/book/",
         {"tickets": 2},
         format="json"
     )
-
+    print(response.data)
     # Assert: booking was successful
     assert response.status_code == 201
 
@@ -55,3 +56,68 @@ def test_user_can_book_tickets():
     assert booking.total_price == Decimal("2000.00")
     assert booking.status == "confirmed"
 
+
+@pytest.mark.django_db
+def test_user_cannot_book_more_tickets_than_available():
+    event = Event.objects.create(
+        event_code="EVT202",
+        name="Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=2,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    user = User.objects.create_user(
+        username="testuser2",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/book/",
+        {"tickets": 3},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 2
+
+    assert Booking.objects.filter(event=event).count() == 0
+
+@pytest.mark.django_db
+def test_user_cannot_book_past_event():
+    event = Event.objects.create(
+        event_code="EVT203",
+        name="Past Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() - timedelta(days=1),
+        ticket_price=Decimal("500.00")
+    )
+
+    user = User.objects.create_user(
+        username="past_event_user",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/book/",
+        {"tickets": 2},
+        format="json"
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 50
+    assert Booking.objects.filter(event=event).count() == 0
