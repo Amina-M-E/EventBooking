@@ -9,4 +9,14 @@ class CreateUserView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class=UserSerializer
     permission_classes=[AllowAny]
-    
+
+from rest_framework import generics
+from rest_framework.permissions import IsAdminUser
+from .models import Event
+from .serializers import EventSerializer
+
+
+class EventCreateView(generics.CreateAPIView):
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
+    permission_classes = [IsAdminUser]
