@@ -764,3 +764,35 @@ def test_admin_can_add_event_seats():
 
     event.refresh_from_db()
     assert event.available_seats == 30
+
+
+@pytest.mark.django_db
+def test_normal_user_cannot_add_event_seats():
+    user = User.objects.create_user(
+        username="regular_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT502",
+        name="Tech Workshop",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": 10},
+        format="json"
+    )
+
+    assert response.status_code == 403
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
