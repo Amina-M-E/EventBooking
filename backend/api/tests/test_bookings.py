@@ -731,3 +731,36 @@ def test_user_cannot_cancel_booking_after_event_started():
 
     assert booking.status == "confirmed"
     assert event.available_seats == 48
+
+
+@pytest.mark.django_db
+def test_admin_can_add_event_seats():
+    admin = User.objects.create_superuser(
+        username="seat_admin",
+        email="admin@example.com",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT501",
+        name="Tech Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=20,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats/",
+        {"seats": 10},
+        format="json"
+    )
+
+    assert response.status_code == 200
+
+    event.refresh_from_db()
+    assert event.available_seats == 30
