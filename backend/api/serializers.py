@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from .models import Event, Booking
+from django.utils import timezone
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -23,6 +24,13 @@ class EventSerializer(serializers.ModelSerializer):
      class Meta:
           model=Event
           fields='__all__'
+
+     def validate_date(self, value):
+        if value <= timezone.now():
+            raise serializers.ValidationError(
+                "Event date must be in the future."
+            )
+        return value
 
 class BookingSerializer(serializers.ModelSerializer):
      event_name=serializers.ReadOnlyField(source='event.name')

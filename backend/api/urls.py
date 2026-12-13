@@ -7,6 +7,9 @@ from .views import EventListCreateView, EventSearchView, EventDetailView
 from .views import BookingCreateView
 from .views import CancelBookingView
 from .views import AddEventSeatsView
+from .views import CurrentUserView
+from .views import UpdateEventSeatsView
+from .views import ReduceEventSeatsView
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -39,5 +42,16 @@ path(
     "events/<int:pk>/add-seats/",
     AddEventSeatsView.as_view(),
     name="add-event-seats"
+),
+path('auth/me/', CurrentUserView.as_view(), name='current_user'),
+path(
+    "events/<int:pk>/update-seats/",
+    UpdateEventSeatsView.as_view(),
+    name="update-event-seats"
+),
+path(
+    "events/<int:pk>/reduce-seats/",
+    ReduceEventSeatsView.as_view(),
+    name="reduce-event-seats"
 ),
 ]

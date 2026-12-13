@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError, PermissionDenied
 
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 
 
@@ -23,8 +24,11 @@ class CreateUserView(generics.CreateAPIView):
 
 class EventListCreateView(generics.ListCreateAPIView):
     serializer_class = EventSerializer
+   
 
     def get_queryset(self):
+        if self.request.user.is_staff:
+                return Event.objects.all().order_by("date")
         return Event.objects.filter(
             date__gte=timezone.now()
         ).order_by("date")
@@ -216,3 +220,94 @@ class AddEventSeatsView(generics.GenericAPIView):
             },
             status=status.HTTP_200_OK
         )
+class CurrentUserView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            "id": request.user.id,
+            "username": request.user.username,
+            "is_staff": request.user.is_staff,
+            "is_superuser": request.user.is_superuser,
+        })
+
+class UpdateEventSeatsView(generics.GenericAPIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, *args, **kwargs):
+        seats = request.data.get("seats")
+
+        if isinstance(seats, bool) or not isinstance(seats, int):
+            raise ValidationError({
+                "seats": "Enter a valid whole number."
+            })
+
+        if seats < 0:
+            raise ValidationError({
+                "seats": "Seats cannot be negative."
+            })
+
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=self.kwargs["pk"]
+            )
+
+            booked_seats = sum(
+                booking.tickets
+                for booking in Booking.objects.filter(
+                    event=event,
+                    status=Booking.Status.CONFIRMED
+                )
+            )
+
+            if seats < booked_seats:
+                raise ValidationError({
+                    "seats": (
+                        f"Cannot set capacity below "
+                        f"{booked_seats} confirmed bookings."
+                    )
+                })
+
+            event.available_seats = seats - booked_seats
+            event.save(update_fields=["available_seats"])
+
+        return Response({
+            "message": "Event capacity updated successfully.",
+            "available_seats": event.available_seats
+        })
+
+class ReduceEventSeatsView(generics.GenericAPIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, *args, **kwargs):
+        seats = request.data.get("seats")
+
+        if isinstance(seats, bool) or not isinstance(seats, int):
+            raise ValidationError({
+                "seats": "Enter a valid whole number."
+            })
+
+        if seats <= 0:
+            raise ValidationError({
+                "seats": "Seats must be greater than zero."
+            })
+
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=self.kwargs["pk"]
+            )
+
+            if seats > event.available_seats:
+                raise ValidationError({
+                    "seats": "Cannot reduce more seats than are currently available."
+                })
+
+            event.available_seats -= seats
+            event.save(update_fields=["available_seats"])
+
+        return Response({
+            "message": "Available seats reduced successfully.",
+            "available_seats": event.available_seats
+        }, status=status.HTTP_200_OK)
