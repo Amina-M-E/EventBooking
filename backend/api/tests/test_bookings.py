@@ -343,6 +343,40 @@ def test_missing_tickets():
     assert event.available_seats == 50
     assert Booking.objects.filter(event=event).count() == 0
 
+@pytest.mark.django_db
+def test_booking_no_tickets_rejects():
+    event = Event.objects.create(
+        event_code="EVT203",
+        name="Past Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() - timedelta(days=1),
+        ticket_price=Decimal("500.00")
+    )
+
+    user = User.objects.create_user(
+        username="past_event_user",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/book/",
+        {'tickets':0},format='json'
+       
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 50
+    assert Booking.objects.filter(event=event).count() == 0
+
+
+
     
 @pytest.mark.django_db
 def test_booking_negative_tickets_rejects():
@@ -375,3 +409,70 @@ def test_booking_negative_tickets_rejects():
     event.refresh_from_db()
     assert event.available_seats == 50
     assert Booking.objects.filter(event=event).count() == 0
+
+@pytest.mark.django_db
+def test_booking_decimal_tickets_rejects():
+    event = Event.objects.create(
+        event_code="EVT203",
+        name="Past Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() - timedelta(days=1),
+        ticket_price=Decimal("500.00")
+    )
+
+    user = User.objects.create_user(
+        username="past_event_user",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/book/",
+        {'tickets':'2.5'},format='json'
+       
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 50
+    assert Booking.objects.filter(event=event).count() == 0
+
+
+@pytest.mark.django_db
+def test_booking_non_numeric_tickets_rejects():
+    event = Event.objects.create(
+        event_code="EVT203",
+        name="Past Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=50,
+        date=timezone.now() - timedelta(days=1),
+        ticket_price=Decimal("500.00")
+    )
+
+    user = User.objects.create_user(
+        username="past_event_user",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/events/{event.id}/book/",
+        {'tickets':'one'},format='json'
+       
+    )
+
+    assert response.status_code == 400
+
+    event.refresh_from_db()
+    assert event.available_seats == 50
+    assert Booking.objects.filter(event=event).count() == 0
+
+
