@@ -2,13 +2,16 @@
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 
 from .models import Event,Booking
 from .serializers import UserSerializer, EventSerializer, BookingSerializer
 
 from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError, PermissionDenied
+
+from rest_framework.response import Response
 
 
 
@@ -132,3 +135,50 @@ class MyBookingsView(generics.ListAPIView):
         return Booking.objects.filter(
             user=self.request.user
         ).order_by("-booked_at")
+
+
+class CancelBookingView(generics.GenericAPIView):
+    serializer_class = BookingSerializer
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            booking = get_object_or_404(
+                Booking.objects.select_for_update(),
+                pk=self.kwargs["pk"]
+            )
+
+            # Check whether the logged-in user owns this booking
+            if booking.user != request.user:
+                raise PermissionDenied(
+                    "You cannot cancel another user's booking."
+                )
+
+            # Prevent cancelling an already cancelled booking
+            if booking.status == Booking.Status.CANCELLED:
+                raise ValidationError(
+                    {"booking": "This booking is already cancelled."}
+                )
+
+            # Prevent cancellation after the event has started
+            event = Event.objects.select_for_update().get(
+                pk=booking.event_id
+            )
+
+            if event.date <= timezone.now():
+                raise ValidationError(
+                    {"event": "Cannot cancel after the event has started."}
+                )
+
+            # Update booking status
+            booking.status = Booking.Status.CANCELLED
+            booking.save(update_fields=["status"])
+
+            # Restore the available seats
+            event.available_seats += booking.tickets
+            event.save(update_fields=["available_seats"])
+
+        return Response(
+            {"message": "Booking cancelled successfully."},
+            status=status.HTTP_200_OK
+        )

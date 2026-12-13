@@ -691,3 +691,43 @@ def test_user_cannot_cancel_another_users_booking():
 
     assert booking.status == "confirmed"
     assert event.available_seats == 48
+
+@pytest.mark.django_db
+def test_user_cannot_cancel_booking_after_event_started():
+    user = User.objects.create_user(
+        username="late_cancel_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT403",
+        name="Past Python Workshop",
+        venue="Kochi",
+        category="Technology",
+        available_seats=48,
+        date=timezone.now() - timedelta(minutes=10),
+        ticket_price=Decimal("500.00")
+    )
+
+    booking = Booking.objects.create(
+        user=user,
+        event=event,
+        tickets=2,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1000.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/bookings/{booking.id}/cancel/"
+    )
+
+    assert response.status_code == 400
+
+    booking.refresh_from_db()
+    event.refresh_from_db()
+
+    assert booking.status == "confirmed"
+    assert event.available_seats == 48

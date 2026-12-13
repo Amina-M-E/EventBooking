@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from .views import EventListCreateView, EventSearchView, EventDetailView
 from .views import BookingCreateView
-
+from .views import CancelBookingView
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def protected_test_view(request):
@@ -26,5 +26,11 @@ urlpatterns = [
     "bookings/me/",
     MyBookingsView.as_view(),
     name="my-bookings"
+    
+),
+path(
+    "bookings/<int:pk>/cancel/",
+    CancelBookingView.as_view(),
+    name="cancel-booking"
 ),
 ]
