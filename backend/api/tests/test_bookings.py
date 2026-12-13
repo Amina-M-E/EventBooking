@@ -604,3 +604,90 @@ def test_user_cannot_view_other_users_bookings():
 
     assert response.status_code == 200
     assert len(response.data) == 0
+
+
+@pytest.mark.django_db
+def test_user_can_cancel_own_booking():
+    user = User.objects.create_user(
+        username="cancel_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT401",
+        name="Python Workshop",
+        venue="Kochi",
+        category="Technology",
+        available_seats=48,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    booking = Booking.objects.create(
+        user=user,
+        event=event,
+        tickets=2,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1000.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        f"/api/bookings/{booking.id}/cancel/"
+    )
+
+    assert response.status_code == 200
+
+    booking.refresh_from_db()
+    event.refresh_from_db()
+
+    assert booking.status == "cancelled"
+    assert event.available_seats == 50
+
+
+@pytest.mark.django_db
+def test_user_cannot_cancel_another_users_booking():
+    owner = User.objects.create_user(
+        username="booking_owner",
+        password="StrongPassword123!"
+    )
+
+    other_user = User.objects.create_user(
+        username="other_user",
+        password="StrongPassword123!"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT402",
+        name="Django Workshop",
+        venue="Kochi",
+        category="Technology",
+        available_seats=48,
+        date=timezone.now() + timedelta(days=30),
+        ticket_price=Decimal("500.00")
+    )
+
+    booking = Booking.objects.create(
+        user=owner,
+        event=event,
+        tickets=2,
+        unit_price_at_booking=Decimal("500.00"),
+        total_price=Decimal("1000.00")
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=other_user)
+
+    response = client.post(
+        f"/api/bookings/{booking.id}/cancel/"
+    )
+
+    assert response.status_code == 403
+
+    booking.refresh_from_db()
+    event.refresh_from_db()
+
+    assert booking.status == "confirmed"
+    assert event.available_seats == 48
