@@ -318,3 +318,95 @@ def test_search_events_by_date_to():
     assert response.status_code == 200
     assert len(response.data) == 2
     assert response.data[0]["name"] == "Rock Music Festival"
+
+
+
+@pytest.mark.django_db
+def test_search_events_by_minimum_price():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?min_price=500")
+
+    assert response.status_code == 200
+    assert len(response.data) == 2
+    assert response.data[0]["name"] == "Rock Music Festival"
+
+@pytest.mark.django_db
+def test_search_events_by_maximum_price():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?max_price=500")
+
+    assert response.status_code == 200
+    assert len(response.data) == 0
+    
+@pytest.mark.django_db
+def test_search_events_by_combining_fields():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?category=Music&venue=Kochi&max_price=1500")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["name"] == "Rock Music Festival"
+
+
+
+
