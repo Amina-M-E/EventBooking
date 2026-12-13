@@ -190,8 +190,131 @@ def test_search_events_by_name():
     )
 
     client = APIClient()
-    response = client.get("/api/events/?search=Rock")
+    response = client.get("/api/events/search/?name=Rock")
 
     assert response.status_code == 200
     assert len(response.data) == 1
+    assert response.data[0]["name"] == "Rock Music Festival"
+
+@pytest.mark.django_db
+def test_search_events_by_venue():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?venue=Kochi")
+
+    assert response.status_code == 200
+    assert len(response.data) == 2
+    assert response.data[0]["name"] == "Rock Music Festival"
+
+
+
+    
+
+@pytest.mark.django_db
+def test_search_events_by_category():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?category=Technology")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["name"] == "Technology Conference"
+
+
+
+@pytest.mark.django_db
+def test_search_events_by_date_from():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?date_from=2027-01-01")
+
+    assert response.status_code == 200
+    assert len(response.data) == 2
+    assert response.data[0]["name"] == "Rock Music Festival"
+
+
+@pytest.mark.django_db
+def test_search_events_by_date_to():
+    Event.objects.create(
+        event_code="EVT101",
+        name="Rock Music Festival",
+        venue="Kochi",
+        category="Music",
+        available_seats=200,
+        date=timezone.make_aware(datetime(2027, 1, 15, 18, 0)),
+        ticket_price="1500.00"
+    )
+
+    Event.objects.create(
+        event_code="EVT102",
+        name="Technology Conference",
+        venue="Kochi",
+        category="Technology",
+        available_seats=100,
+        date=timezone.make_aware(datetime(2027, 2, 15, 10, 0)),
+        ticket_price="1000.00"
+    )
+
+    client = APIClient()
+    response = client.get("/api/events/search/?date_to=2027-03-01")
+
+    assert response.status_code == 200
+    assert len(response.data) == 2
     assert response.data[0]["name"] == "Rock Music Festival"
