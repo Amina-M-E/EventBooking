@@ -28,3 +28,55 @@ def test_admin_can_create_event():
     )
 
     assert response.status_code == 201
+
+@pytest.mark.django_db
+def test_authenticated_user_cannot_create_event():
+    user=User.objects.create_user(
+                username="admin",
+                password="StrongPassword123!",
+                is_staff=False
+    )
+
+    client=APIClient()
+    
+    client.force_authenticate(user=user)
+
+    response = client.post(
+            "/api/events/",
+            {
+                "event_code": "EVT001",
+                "name": "Music Festival",
+                "venue": "Kochi",
+                "category": "Music",
+                "available_seats": 100,
+                "date": "2027-01-15T18:00:00+05:30",
+                "ticket_price": "500.00"
+            },
+            format="json"
+        )
+    assert response.status_code==403
+
+@pytest.mark.django_db
+def test_unauthenticated_user_cannot_create_event():
+    user=User.objects.create_user(
+        username='admin',
+        password='Strongpassword123!',
+        is_staff=False
+    )
+
+    client=APIClient()
+    response=client.post(
+        '/api/events/',
+        {
+            "event_code": "EVT001",
+                            "name": "Music Festival",
+                            "venue": "Kochi",
+                            "category": "Music",
+                            "available_seats": 100,
+                            "date": "2027-01-15T18:00:00+05:30",
+                            "ticket_price": "500.00"
+
+        },
+        format='json'
+    )
+    assert response.status_code==401
