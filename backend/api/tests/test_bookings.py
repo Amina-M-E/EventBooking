@@ -476,3 +476,24 @@ def test_booking_non_numeric_tickets_rejects():
     assert Booking.objects.filter(event=event).count() == 0
 
 
+
+@pytest.mark.django_db
+def test_user_cannot_book_nonexistent_event():
+    user = User.objects.create_user(
+        username="unknown_event_user",
+        password="StrongPassword123!"
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        "/api/events/999999/book/",
+        {"tickets": 1},
+        format="json"
+    )
+
+    assert response.status_code == 404
+
+    assert Booking.objects.count() == 0
+    assert Event.objects.count() == 0
